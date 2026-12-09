@@ -1,8 +1,12 @@
 // Long-Tail Lens — CoinGecko data fetcher (no dependencies, Node 20+).
 // Pulls Solana onchain pool data from the CoinGecko API.
 // Free (no-key) tier: trending_pools works. With an Analyst/Pro key
-// (COINGECKO_API_KEY), new_pools / top_gainers unlock as well.
-// Never commit a key: read it only from the environment.
+// (COINGECKO_API_KEY), new_pools unlocks as well, and pool OHLCV works.
+// NOTE (verified 2026-12-10 with a live Analyst key): there is no onchain
+// /top_gainers endpoint — GET /onchain/networks/solana/top_gainers returns
+// 404 on the Pro API in every parameter variant. The gainers endpoint is
+// /coins/top_gainers_losers, which is coin-level, not pools, so it is not
+// used here. Never commit a key: read it only from the environment.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,13 +77,10 @@ async function main() {
     if (fresh) { save('new_pools.json', fresh); endpoints.new_pools = 'ok'; }
     else endpoints.new_pools = 'failed';
 
-    await sleep(2000);
-    console.log('Fetching top_gainers 24h (Solana)...');
-    const gainers = await get('/onchain/networks/solana/top_gainers?duration=24h&page=1');
-    if (gainers) { save('top_gainers.json', gainers); endpoints.top_gainers = 'ok'; }
-    else endpoints.top_gainers = 'failed';
+    // No top_gainers fetch: the onchain endpoint does not exist (404, verified
+    // 2026-12-10). Trending + new pools are the two live onchain feeds.
   } else {
-    console.log('No API key: skipping key-gated endpoints (new_pools, top_gainers).');
+    console.log('No API key: skipping key-gated endpoints (new_pools).');
     console.log('Claim the free Analyst key via the Long Tail access form before 2026-12-12 23:59 UTC,');
     console.log('then re-run with COINGECKO_API_KEY set to unlock them.');
   }

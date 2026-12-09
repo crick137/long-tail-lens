@@ -153,7 +153,6 @@ function main() {
   const sources = [
     ['trending_pools.json', 'trending'],
     ['new_pools.json', 'new'],
-    ['top_gainers.json', 'top_gainer'],
   ];
   const seen = new Map();
   const sourceCounts = {};
@@ -184,7 +183,7 @@ function main() {
   const board = {
     generated_at: new Date().toISOString(),
     scoring_version: SCORING_VERSION,
-    data_source: 'CoinGecko API — onchain networks/solana (trending_pools; new_pools + top_gainers when an API key is set)',
+    data_source: 'CoinGecko API — onchain networks/solana (trending_pools + new_pools with an Analyst key)',
     source_counts: sourceCounts,
     pools,
     summary: {

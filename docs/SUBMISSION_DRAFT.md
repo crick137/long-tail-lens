@@ -14,7 +14,7 @@ A Solana long-tail screener with a decision log — it ranks trending Solana poo
 
 ## What it does
 
-- Pulls live Solana pool data from the CoinGecko API (trending pools; new pools + top gainers with an Analyst key).
+- Pulls live Solana pool data from the CoinGecko API (trending pools; new pools with an Analyst key; pool OHLCV verified working).
 - Scores each pool 0–100 on six transparent rules: liquidity, turnover, momentum, age, FDV size, trading activity.
 - Verdicts: WATCH / MONITOR / SKIP, plus data-driven risk flags (thin liquidity, volume spikes, parabolic moves, brand-new pools, stretched FDV).
 - Renders a single self-contained dashboard; every score expands into a full decision log.
@@ -34,12 +34,12 @@ Built entirely on Solana onchain data: pool addresses, token mints, reserves and
 
 ## Links (fill in before submitting)
 
-- Public GitHub repo: TODO — create `crick137/long-tail-lens` and push (gh CLI is not logged in on the build machine; create via browser or with the user's GitHub credentials)
+- Public GitHub repo: https://github.com/crick137/long-tail-lens
 - Demo video (≤3 min): TODO — record dashboard walkthrough
-- Team names on X: TODO — user has no X account; check whether the form accepts a GitHub handle instead
+- Team names on X: @i_rick27971
 
 ## Key dates
 
-- Analyst key access form: by 2026-12-12 23:59 UTC
+- Analyst key access form: claimed 2026-12-10 (key valid to 2026-12-31); build re-run with real data
 - Submission: by 2026-12-15 23:59 UTC
 - Results: 2026-12-22

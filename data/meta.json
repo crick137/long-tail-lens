@@ -1,0 +1,9 @@
+{
+  "fetched_at": "2026-12-09T16:33:52.057Z",
+  "key_present": true,
+  "key_type": "pro",
+  "endpoints": {
+    "trending_pools": "ok",
+    "new_pools": "ok"
+  }
+}

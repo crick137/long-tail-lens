@@ -6,7 +6,7 @@ It pulls live Solana pool data from the CoinGecko API, scores every pool 0–100
 
 ## What it does
 
-- Fetches Solana onchain pools from CoinGecko (`trending_pools`; with an API key also `new_pools` and `top_gainers`).
+- Fetches Solana onchain pools from CoinGecko (`trending_pools`; with an Analyst/Pro key also `new_pools`; pool OHLCV verified working too).
 - Scores each pool on six rules: liquidity (25), turnover (20), momentum (20), age (15), size (10), activity (10).
 - Assigns a verdict: **≥75 WATCH · 55–74 MONITOR · <55 SKIP**, plus data-driven risk flags (thin liquidity, volume spikes, parabolic moves, brand-new pools, stretched FDV).
 - Renders a single self-contained dashboard (`dashboard/index.html`, board data embedded — opens by double-click, no server needed).
@@ -19,7 +19,7 @@ npm run build            # fetch fresh data, score, render dashboard
 npm run build:offline    # score from cached data/raw, render dashboard
 ```
 
-With a CoinGecko API key (unlocks `new_pools` + `top_gainers`):
+With a CoinGecko API key (unlocks `new_pools`; pool OHLCV verified working too):
 
 ```bash
 COINGECKO_API_KEY=<key> npm run build
@@ -47,7 +47,7 @@ The product is built on Solana onchain data end to end: pool addresses, token mi
 
 ## Known limits
 
-- **Free tier:** without an API key, CoinGecko gates `new_pools`, `pools`, `top_gainers` and OHLCV (401). The free build runs on `trending_pools` (20 pools) only. Claim the complimentary Analyst key via the Long Tail access form before **2026-12-12 23:59 UTC** to unlock the rest.
+- **Free tier:** without an API key, CoinGecko gates `new_pools` and OHLCV (401). The free build runs on `trending_pools` (20 pools) only. With the complimentary Analyst key (claimed 2026-12-10, valid to 2026-12-31), `new_pools` unlocks and OHLCV works. Note: there is no onchain `top_gainers` endpoint — it returns 404 on the Pro API; the gainers endpoint is `/coins/top_gainers_losers` (coin-level, not pools).
 - **Sample bias:** trending pools are already active pools — the screener ranks *within* the trending set; it does not scan the whole long tail without a key.
 - **Not financial advice.** Screen, then verify the token yourself before any trade.
 
@@ -56,9 +56,9 @@ The product is built on Solana onchain data end to end: pool addresses, token mi
 - [x] Working product + README a judge can run (`npm run build`)
 - [ ] Public GitHub repo (create `crick137/long-tail-lens`, push this folder)
 - [ ] Demo video ≤ 3 min (record the dashboard + one scoring walkthrough)
-- [ ] Claim Analyst API key (form by 2026-12-12 23:59 UTC) and re-run with it
+- [x] Claim Analyst API key — claimed 2026-12-10, verified live, build re-run with real data (trending + new pools)
 - [ ] Submit on Superteam Earn before **2026-12-15 23:59 UTC** (2026-12-16 07:59 CST)
-- [ ] Team names on X — **open question: the user has no X account**; check whether the form accepts a GitHub handle instead
+- [x] Team names on X — @i_rick27971
 
 ## Files
 
