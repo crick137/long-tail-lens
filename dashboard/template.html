@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long-Tail Lens — Solana long-tail screener with a decision log</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --muted:#8b949e;
+    --green:#3fb950; --amber:#d29922; --red:#f85149; --accent:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  header { padding:28px 24px 8px; max-width:1080px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:26px; }
+  h1 span { color:var(--accent); }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; margin:0 0 8px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 16px; }
+  .stat b { font-size:20px; display:block; }
+  .stat span { color:var(--muted); font-size:12px; }
+  main { max-width:1080px; margin:0 auto; padding:12px 24px 40px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  th, td { padding:9px 10px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:center; }
+  td.name, th.name { text-align:left; }
+  th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  tr.row { cursor:pointer; }
+  tr.row:hover td { background:#1c2128; }
+  .scorebar { display:inline-block; width:64px; height:8px; background:#21262d; border-radius:4px; vertical-align:middle; margin-right:8px; overflow:hidden; }
+  .scorebar i { display:block; height:100%; background:var(--accent); }
+  .badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; font-weight:700; }
+  .WATCH { background:#12261a; color:var(--green); border:1px solid #1f6a33; }
+  .MONITOR { background:#2b2205; color:var(--amber); border:1px solid #7a5c00; }
+  .SKIP { background:#2d1215; color:var(--red); border:1px solid #7a1f24; }
+  .flag { color:var(--amber); font-size:12px; }
+  tr.detail td { text-align:left; white-space:normal; background:#0d1117; }
+  tr.detail { display:none; }
+  tr.detail.open { display:table-row; }
+  .log { margin:6px 0; padding:0; list-style:none; }
+  .log li { padding:3px 0; border-bottom:1px dashed #21262d; }
+  .log li:last-child { border-bottom:none; }
+  .log b { display:inline-block; min-width:96px; }
+  .addr { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--muted); word-break:break-all; }
+  section { margin-top:28px; }
+  h2 { font-size:18px; margin:0 0 8px; }
+  .rules { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 18px; }
+  .rules li { margin:4px 0; }
+  footer { color:var(--muted); font-size:12px; margin-top:28px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔎 Long-Tail <span>Lens</span></h1>
+  <p class="sub">Solana long-tail screener with a decision log — every score is explained, every flag is data-driven. Data: CoinGecko API (onchain Solana pools).</p>
+  <div class="stats" id="stats"></div>
+  <p class="sub" id="meta"></p>
+</header>
+<main>
+  <table>
+    <thead><tr>
+      <th>#</th><th class="name">Pool</th><th>Score</th><th>Verdict</th>
+      <th>Price</th><th>FDV</th><th>Liquidity</th><th>Vol 24h</th><th>24h %</th><th>Age</th><th>Trades 24h</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <section>
+    <h2>How the score works</h2>
+    <div class="rules"><ol>
+      <li><b>Liquidity (25)</b> — can you get out? ≥$500k = 25, ≥$200k = 20, ≥$100k = 14, ≥$50k = 9, ≥$20k = 5.</li>
+      <li><b>Turnover (20)</b> — 24h volume ÷ liquidity. ≥3x = 20, ≥1.5x = 16, ≥1x = 11, ≥0.5x = 6.</li>
+      <li><b>Momentum (20)</b> — steady moves (−5%…+50%) score best; parabolic (+300%) and sharp drops score worst.</li>
+      <li><b>Age (15)</b> — 14–60 days is the sweet spot; under a day is the riskiest.</li>
+      <li><b>Size (10)</b> — FDV $5M–$50M is the long-tail sweet spot.</li>
+      <li><b>Activity (10)</b> — number of 24h trades (buys / sells); ≥2,000 = 10.</li>
+    </ol>
+    <p>Verdicts: <b>≥75 WATCH</b> · 55–74 MONITOR · &lt;55 SKIP. Flags are warnings from the numbers only — thin liquidity, volume spikes, parabolic moves, brand-new pools, stretched FDV. This is a screening tool, not financial advice.</p></div>
+  </section>
+  <footer id="foot"></footer>
+</main>
+<script>
+const BOARD = __BOARD_JSON__;
+const fmt$ = (n) => n == null || isNaN(n) ? '—' : n >= 1e6 ? '$' + (n/1e6).toFixed(2) + 'M' : n >= 1e3 ? '$' + (n/1e3).toFixed(1) + 'k' : '$' + n.toFixed(0);
+const fmtPct = (n) => n == null || isNaN(n) ? '—' : (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+const fmtAge = (d) => d == null ? '—' : d < 1 ? (d*24).toFixed(1) + 'h' : d.toFixed(1) + 'd';
+
+document.getElementById('stats').innerHTML =
+  `<div class="stat"><b>${BOARD.pools.length}</b><span>pools scored</span></div>` +
+  `<div class="stat"><b>${BOARD.summary.watch}</b><span>WATCH</span></div>` +
+  `<div class="stat"><b>${BOARD.summary.monitor}</b><span>MONITOR</span></div>` +
+  `<div class="stat"><b>${BOARD.summary.skip}</b><span>SKIP</span></div>` +
+  `<div class="stat"><b>${BOARD.pools.filter(p=>p.flags.length).length}</b><span>with risk flags</span></div>`;
+document.getElementById('meta').textContent =
+  `Generated ${new Date(BOARD.generated_at).toLocaleString()} · scoring v${BOARD.scoring_version} · ${BOARD.data_source}`;
+
+const rows = document.getElementById('rows');
+BOARD.pools.forEach((p, i) => {
+  const tr = document.createElement('tr');
+  tr.className = 'row';
+  tr.innerHTML =
+    `<td>${i+1}</td>` +
+    `<td class="name"><b>${p.name}</b><br><span class="addr">${p.pool_address.slice(0,10)}…${p.pool_address.slice(-6)}</span></td>` +
+    `<td><span class="scorebar"><i style="width:${p.score}%"></i></span>${p.score}</td>` +
+    `<td><span class="badge ${p.verdict}">${p.verdict}</span></td>` +
+    `<td>${p.price_usd ? '$' + p.price_usd.toFixed(6) : '—'}</td>` +
+    `<td>${fmt$(p.fdv_usd)}</td><td>${fmt$(p.liquidity_usd)}</td><td>${fmt$(p.volume_24h_usd)}</td>` +
+    `<td>${fmtPct(p.price_change_24h_pct)}</td><td>${fmtAge(p.age_days)}</td><td>${p.trades_24h}</td>`;
+  const det = document.createElement('tr');
+  det.className = 'detail';
+  det.innerHTML = `<td colspan="11">
+    <div><b>Decision log</b> — why ${p.name} scored ${p.score}/100</div>
+    <ul class="log">${p.decision_log.map(d => `<li><b>${d.rule}</b> ${d.points}/${d.max} — ${d.note}</li>`).join('')}</ul>
+    ${p.flags.length ? `<div class="flag">⚠ ${p.flags.join(' · ')}</div>` : '<div>✓ No risk flags from the numbers.</div>'}
+    <div class="addr">Pool: ${p.pool_address}${p.base_token_address ? `<br>Base token mint: ${p.base_token_address}` : ''} · Sources: ${p.sources.join(', ')} · Turnover ${p.turnover_24h}x · Vol/FDV ${p.volume_to_fdv}</div>
+  </td>`;
+  tr.onclick = () => det.classList.toggle('open');
+  rows.appendChild(tr); rows.appendChild(det);
+});
+document.getElementById('foot').textContent =
+  'Long-Tail Lens · Built for the Superteam Earn × CoinGecko “Long Tail” hackathon, Trading & Financial Markets track. ' +
+  'Data: CoinGecko API. Not financial advice — screen, then verify the token yourself before any trade.';
+</script>
+</body>
+</html>
