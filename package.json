@@ -1,0 +1,1 @@
+{"description":"Solana long-tail screener with a decision log — Long Tail hackathon (Trading & Financial Markets track)","engines":{"node":">=20"},"name":"long-tail-lens","private":true,"scripts":{"build":"node src/build.mjs","build:offline":"node src/build.mjs --offline","fetch":"node src/fetch.mjs","score":"node src/score.mjs"},"type":"module","version":"0.1.0"}
